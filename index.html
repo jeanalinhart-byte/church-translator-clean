@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -109,8 +110,15 @@ let translationQueue = Promise.resolve();
 function formatSentence(text) {
   let cleaned = text.trim().replace(/\s+/g, " ");
   if (!cleaned) return "";
+
   cleaned = cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
-  if (!/[.!?]$/.test(cleaned)) cleaned += ".";
+
+  if (/[?!.]$/.test(cleaned)) return cleaned;
+
+  const questionWords =
+    /^(who|what|when|where|why|how|is|are|am|was|were|do|does|did|can|could|would|will|should|have|has|had|may|might)\b/i;
+
+  cleaned += questionWords.test(cleaned) ? "?" : ".";
   return cleaned;
 }
 
