@@ -5,6 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Church Translator</title>
+
 <style>
 * { box-sizing: border-box; }
 
@@ -12,8 +13,8 @@ body {
   margin: 0;
   padding: 20px;
   font-family: Arial, sans-serif;
-  background: #f3f4f6;
-  color: #1f2937;
+  background: #101923;
+  color: #f8f5ed;
 }
 
 .controls, .bottom-controls {
@@ -22,52 +23,76 @@ body {
 }
 
 button {
-  border: 0;
+  border: 1px solid #64748b;
   border-radius: 8px;
   padding: 14px 28px;
   margin: 6px;
   font-size: 18px;
+  font-weight: bold;
   cursor: pointer;
 }
 
-#startButton { background: #166534; color: white; }
-#stopButton { background: #991b1b; color: white; }
-#clearButton { background: #4b5563; color: white; }
+#startButton {
+  background: #276749;
+  color: white;
+}
 
-button:disabled { opacity: .45; }
+#stopButton {
+  background: #963f46;
+  color: white;
+}
+
+#clearButton {
+  background: #354657;
+  color: white;
+}
+
+button:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
 
 #status {
   text-align: center;
   min-height: 24px;
   margin-bottom: 18px;
+  color: #d6c69d;
+  font-size: 16px;
 }
 
 .panels {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 18px;
-  max-width: 1400px;
+  max-width: 1600px;
   margin: auto;
 }
 
 .panel {
-  background: white;
+  background: #202d3b;
+  border: 1px solid #3c4c5d;
   border-radius: 10px;
-  padding: 20px;
+  padding: 24px;
   min-height: 75vh;
-  box-shadow: 0 2px 8px #00000012;
+  box-shadow: 0 4px 14px #00000035;
 }
 
 .panel h2 {
   margin-top: 0;
+  margin-bottom: 22px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid #a58d5e;
+  color: #e4d4ad;
   font-size: 22px;
+  letter-spacing: 2px;
 }
 
 .words {
   white-space: pre-wrap;
   overflow-wrap: break-word;
-  font-size: clamp(22px, 2.4vw, 34px);
+  font-size: clamp(24px, 2.6vw, 38px);
   line-height: 1.5;
+  color: #ffffff;
 }
 
 @media (max-width: 700px) {
@@ -89,12 +114,12 @@ button:disabled { opacity: .45; }
 
 <div class="panels">
   <section class="panel">
-    <h2>English</h2>
+    <h2>ENGLISH</h2>
     <div id="english" class="words"></div>
   </section>
 
   <section class="panel">
-    <h2>Español</h2>
+    <h2>ESPAÑOL</h2>
     <div id="spanish" class="words"></div>
   </section>
 </div>
@@ -129,7 +154,6 @@ function formatSentence(text) {
   cleaned = cleaned.replace(/[.!?]+$/, "");
   cleaned = cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
 
-  // Check exclamations before questions.
   const exclamations =
     /^(praise the lord|praise god|thank the lord|thank you lord|glory to god|hallelujah|amen|wow|wonderful|amazing|fantastic|what a\b|what an\b|how beautiful|how wonderful|how amazing|what a blessing|god is good|thank goodness|congratulations|unbelievable|incredible)\b/i;
 
@@ -147,7 +171,6 @@ function formatSentence(text) {
   return cleaned;
 }
 
-// Add text and automatically scroll to the newest words.
 function addText(element, text) {
   if (element.textContent) {
     element.textContent += "\n\n";
