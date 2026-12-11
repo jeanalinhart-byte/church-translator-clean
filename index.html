@@ -110,19 +110,15 @@ function formatSentence(text) {
   let cleaned = text.trim().replace(/\s+/g, " ");
   if (!cleaned) return "";
 
-  // Remove punctuation Chrome may have added.
   cleaned = cleaned.replace(/[.!?]+$/, "");
-
-  // Capitalize the first letter.
   cleaned = cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
 
-  // Common question openings.
+  // Check exclamations BEFORE questions.
+  const exclamations =
+    /^(praise the lord|praise god|thank the lord|thank you lord|glory to god|hallelujah|amen|wow|wonderful|amazing|fantastic|what a\b|what an\b|how beautiful|how wonderful|how amazing|what a blessing|god is good|thank goodness|congratulations|unbelievable|incredible)\b/i;
+
   const questions =
     /^(who|what|when|where|why|how|is|are|am|was|were|do|does|did|can|could|would|will|should|have|has|had|may|might|isn't|aren't|wasn't|weren't|don't|doesn't|didn't|can't|couldn't|won't|wouldn't|shouldn't|hasn't|haven't|hadn't)\b/i;
-
-  // Common exclamations, including church expressions.
-  const exclamations =
-    /^(praise the lord|praise god|thank the lord|thank you lord|glory to god|hallelujah|amen|wow|wonderful|amazing|fantastic|what a\b|what an\b|how beautiful|how wonderful|what a blessing|god is good|thank goodness|congratulations|unbelievable|incredible)\b/i;
 
   if (exclamations.test(cleaned)) {
     cleaned += "!";
