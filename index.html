@@ -14,9 +14,9 @@ body {
   background: #f3f4f6;
   color: #1f2937;
 }
-.controls {
+.controls, .bottom-controls {
   text-align: center;
-  margin-bottom: 18px;
+  margin: 18px;
 }
 button {
   border: 0;
@@ -29,12 +29,8 @@ button {
 #startButton { background: #166534; color: white; }
 #stopButton { background: #991b1b; color: white; }
 #clearButton { background: #4b5563; color: white; }
-button:disabled { opacity: .45; cursor: not-allowed; }
-#status {
-  text-align: center;
-  min-height: 24px;
-  margin-bottom: 18px;
-}
+button:disabled { opacity: .45; }
+#status { text-align: center; min-height: 24px; margin-bottom: 18px; }
 .panels {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -56,7 +52,6 @@ button:disabled { opacity: .45; cursor: not-allowed; }
   font-size: clamp(22px, 2.4vw, 34px);
   line-height: 1.5;
 }
-.bottom-controls { text-align: center; margin: 20px; }
 @media (max-width: 700px) {
   body { padding: 10px; }
   .panels { grid-template-columns: 1fr; }
@@ -111,14 +106,13 @@ function formatSentence(text) {
   let cleaned = text.trim().replace(/\s+/g, " ");
   if (!cleaned) return "";
 
+  cleaned = cleaned.replace(/[.!?]+$/, "");
   cleaned = cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
 
-  if (/[?!.]$/.test(cleaned)) return cleaned;
+  const questionPattern =
+    /^(who|what|when|where|why|how|is|are|am|was|were|do|does|did|can|could|would|will|should|have|has|had|may|might|isn't|aren't|wasn't|weren't|don't|doesn't|didn't|can't|couldn't|won't|wouldn't|shouldn't|hasn't|haven't|hadn't)\b/i;
 
-  const questionWords =
-    /^(who|what|when|where|why|how|is|are|am|was|were|do|does|did|can|could|would|will|should|have|has|had|may|might)\b/i;
-
-  cleaned += questionWords.test(cleaned) ? "?" : ".";
+  cleaned += questionPattern.test(cleaned) ? "?" : ".";
   return cleaned;
 }
 
@@ -155,7 +149,7 @@ function processSpeech(text) {
       addText(spanishDisplay, translated);
     } catch (error) {
       addText(spanishDisplay, "[Translation unavailable. Please try again.]");
-      console.error("Translation error:", error);
+      console.error(error);
     }
   });
 }
@@ -170,8 +164,7 @@ function flushPendingSpeech() {
 
 function initializeRecognition() {
   if (!SpeechRecognition) {
-    statusDisplay.textContent =
-      "Speech recognition is not supported. Please use Google Chrome.";
+    statusDisplay.textContent = "Please use Google Chrome.";
     startButton.disabled = true;
     return;
   }
@@ -195,25 +188,18 @@ function initializeRecognition() {
   };
 
   recognition.onerror = (event) => {
-    console.error("Speech recognition error:", event.error);
     if (event.error === "not-allowed" ||
         event.error === "service-not-allowed") {
-      statusDisplay.textContent =
-        "Microphone access is blocked. Please allow microphone access in Chrome.";
+      statusDisplay.textContent = "Please allow microphone access in Chrome.";
       isListening = false;
       updateButtons();
-    } else if (event.error === "no-speech") {
-      statusDisplay.textContent = "Listening in English...";
-    } else {
-      statusDisplay.textContent = "Listening issue: " + event.error;
     }
   };
 
   recognition.onend = () => {
     flushPendingSpeech();
     if (isListening) {
-      try { recognition.start(); }
-      catch (error) { console.log(error); }
+      try { recognition.start(); } catch (error) {}
     } else {
       statusDisplay.textContent = "Stopped.";
     }
@@ -236,10 +222,9 @@ startButton.addEventListener("click", () => {
   try {
     recognition.start();
   } catch (error) {
-    console.error(error);
-    statusDisplay.textContent = "Could not start listening. Please try again.";
     isListening = false;
     updateButtons();
+    statusDisplay.textContent = "Could not start. Please try again.";
   }
 });
 
@@ -260,6 +245,5 @@ clearButton.addEventListener("click", () => {
 
 initializeRecognition();
 </script>
-
 </body>
 </html>
