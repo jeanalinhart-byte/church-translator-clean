@@ -11,104 +11,93 @@
 
 body {
   margin: 0;
-  padding: 20px;
+  padding: 12px;
   font-family: Arial, sans-serif;
   background: #101923;
   color: #f8f5ed;
 }
 
-.controls, .bottom-controls {
-  text-align: center;
-  margin: 18px;
-}
-
-button {
-  border: 1px solid #64748b;
-  border-radius: 8px;
-  padding: 14px 28px;
-  margin: 6px;
-  font-size: 18px;
-  font-weight: bold;
-  cursor: pointer;
-}
-
-#startButton {
-  background: #276749;
-  color: white;
-}
-
-#stopButton {
-  background: #963f46;
-  color: white;
-}
-
-#clearButton {
-  background: #354657;
-  color: white;
-}
-
-button:disabled {
-  opacity: .45;
-  cursor: not-allowed;
-}
-
 #status {
   text-align: center;
   min-height: 24px;
-  margin-bottom: 18px;
+  margin: 8px 0 14px;
   color: #d6c69d;
-  font-size: 16px;
+  font-size: 17px;
+  font-weight: bold;
 }
 
 .panels {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 18px;
-  max-width: 1600px;
-  margin: auto;
+  gap: 12px;
+  width: 100%;
 }
 
 .panel {
   background: #202d3b;
-  border: 1px solid #3c4c5d;
+  border: 1px solid #64748b;
   border-radius: 10px;
-  padding: 24px;
-  min-height: 75vh;
-  box-shadow: 0 4px 14px #00000035;
+  padding: 22px;
+  min-height: 72vh;
 }
 
 .panel h2 {
-  margin-top: 0;
-  margin-bottom: 22px;
+  margin: 0 0 20px;
   padding-bottom: 12px;
-  border-bottom: 2px solid #a58d5e;
+  border-bottom: 3px solid #a58d5e;
   color: #e4d4ad;
-  font-size: 22px;
+  font-size: 26px;
   letter-spacing: 2px;
 }
 
 .words {
   white-space: pre-wrap;
   overflow-wrap: break-word;
-  font-size: clamp(24px, 2.6vw, 38px);
-  line-height: 1.5;
+  font-size: clamp(30px, 3.2vw, 52px);
+  line-height: 1.45;
   color: #ffffff;
 }
 
+.bottom-controls {
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+  text-align: center;
+  background: #101923;
+  padding: 14px 5px;
+  margin-top: 12px;
+}
+
+button {
+  border: 1px solid #64748b;
+  border-radius: 8px;
+  padding: 14px 24px;
+  margin: 5px;
+  font-size: 18px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+#startButton { background: #276749; color: white; }
+#stopButton { background: #963f46; color: white; }
+#clearButton { background: #354657; color: white; }
+#presentationButton { background: #315b83; color: white; }
+
+button:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
 @media (max-width: 700px) {
-  body { padding: 10px; }
+  body { padding: 8px; }
   .panels { grid-template-columns: 1fr; }
-  .panel { min-height: 35vh; }
+  .panel { min-height: 40vh; }
+  .words { font-size: 30px; }
 }
 </style>
 </head>
 
 <body>
-
-<div class="controls">
-  <button id="startButton">Start</button>
-  <button id="stopButton" disabled>Stop</button>
-</div>
 
 <div id="status">Ready to listen.</div>
 
@@ -125,15 +114,22 @@ button:disabled {
 </div>
 
 <div class="bottom-controls">
+  <button id="startButton">Start</button>
+  <button id="stopButton" disabled>Stop</button>
   <button id="clearButton">Clear Text</button>
+  <button id="presentationButton">Presentation Mode</button>
 </div>
 
 <script>
-const WORKER_URL = "https://church-translator.jeanalinhart.workers.dev/";
+const WORKER_URL =
+  "https://church-translator.jeanalinhart.workers.dev/";
 
 const startButton = document.getElementById("startButton");
 const stopButton = document.getElementById("stopButton");
 const clearButton = document.getElementById("clearButton");
+const presentationButton =
+  document.getElementById("presentationButton");
+
 const statusDisplay = document.getElementById("status");
 const englishDisplay = document.getElementById("english");
 const spanishDisplay = document.getElementById("spanish");
@@ -146,6 +142,151 @@ let isListening = false;
 let pendingSpeech = "";
 let speechTimer = null;
 let translationQueue = Promise.resolve();
+let presentationWindow = null;
+
+
+// PRESENTATION WINDOW
+
+function updatePresentation() {
+  if (!presentationWindow || presentationWindow.closed) {
+    presentationWindow = null;
+    presentationButton.textContent = "Presentation Mode";
+    return;
+  }
+
+  const english =
+    presentationWindow.document.getElementById("english");
+
+  const spanish =
+    presentationWindow.document.getElementById("spanish");
+
+  if (english && spanish) {
+    english.textContent = englishDisplay.textContent;
+    spanish.textContent = spanishDisplay.textContent;
+
+    english.scrollTop = english.scrollHeight;
+    spanish.scrollTop = spanish.scrollHeight;
+  }
+}
+
+function openPresentation() {
+  if (presentationWindow && !presentationWindow.closed) {
+    presentationWindow.focus();
+    return;
+  }
+
+  presentationWindow = window.open(
+    "",
+    "translatorPresentation",
+    "popup=yes,width=1400,height=900"
+  );
+
+  if (!presentationWindow) {
+    statusDisplay.textContent =
+      "Please allow pop-ups for this translator in Chrome.";
+    return;
+  }
+
+  presentationWindow.document.open();
+
+  presentationWindow.document.write(`
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Church Translator Presentation</title>
+
+    <style>
+      * { box-sizing: border-box; }
+
+      body {
+        margin: 0;
+        padding: 16px;
+        background: #101923;
+        color: white;
+        font-family: Arial, sans-serif;
+        overflow: hidden;
+      }
+
+      .panels {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+        height: calc(100vh - 32px);
+      }
+
+      .panel {
+        background: #202d3b;
+        border: 1px solid #64748b;
+        border-radius: 10px;
+        padding: 24px;
+        min-width: 0;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+
+      h2 {
+        flex-shrink: 0;
+        margin: 0 0 20px;
+        padding-bottom: 12px;
+        border-bottom: 3px solid #a58d5e;
+        color: #e4d4ad;
+        font-size: 28px;
+        letter-spacing: 2px;
+      }
+
+      .words {
+        white-space: pre-wrap;
+        overflow-wrap: break-word;
+        overflow-y: auto;
+        flex: 1;
+        font-size: clamp(34px, 3.8vw, 64px);
+        line-height: 1.4;
+        color: white;
+      }
+    </style>
+    </head>
+
+    <body>
+      <div class="panels">
+
+        <section class="panel">
+          <h2>ENGLISH</h2>
+          <div id="english" class="words"></div>
+        </section>
+
+        <section class="panel">
+          <h2>ESPAÑOL</h2>
+          <div id="spanish" class="words"></div>
+        </section>
+
+      </div>
+    </body>
+    </html>
+  `);
+
+  presentationWindow.document.close();
+
+  presentationWindow.onbeforeunload = () => {
+    presentationWindow = null;
+    presentationButton.textContent = "Presentation Mode";
+  };
+
+  presentationButton.textContent = "Presentation Open";
+
+  updatePresentation();
+
+  // Return control to the laptop.
+  window.focus();
+}
+
+presentationButton.addEventListener("click", openPresentation);
+
+
+// SENTENCE FORMATTING
 
 function formatSentence(text) {
   let cleaned = text.trim().replace(/\s+/g, " ");
@@ -171,6 +312,9 @@ function formatSentence(text) {
   return cleaned;
 }
 
+
+// DISPLAY TEXT
+
 function addText(element, text) {
   if (element.textContent) {
     element.textContent += "\n\n";
@@ -178,11 +322,13 @@ function addText(element, text) {
 
   element.textContent += text;
 
-  window.scrollTo({
-    top: document.body.scrollHeight,
-    behavior: "smooth"
-  });
+  element.scrollTop = element.scrollHeight;
+
+  updatePresentation();
 }
+
+
+// TRANSLATION
 
 async function translateToSpanish(text) {
   const response = await fetch(WORKER_URL, {
@@ -222,6 +368,9 @@ function processSpeech(text) {
   });
 }
 
+
+// SPEECH BUFFER
+
 function flushPendingSpeech() {
   clearTimeout(speechTimer);
   speechTimer = null;
@@ -231,6 +380,9 @@ function flushPendingSpeech() {
 
   if (text) processSpeech(text);
 }
+
+
+// SPEECH RECOGNITION
 
 function initializeRecognition() {
   if (!SpeechRecognition) {
@@ -285,6 +437,9 @@ function initializeRecognition() {
   };
 }
 
+
+// BUTTONS
+
 function updateButtons() {
   startButton.disabled = isListening;
   stopButton.disabled = !isListening;
@@ -323,9 +478,12 @@ clearButton.addEventListener("click", () => {
   spanishDisplay.textContent = "";
   pendingSpeech = "";
   clearTimeout(speechTimer);
+
+  updatePresentation();
 });
 
 initializeRecognition();
+
 </script>
 
 </body>
